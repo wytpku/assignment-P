@@ -43,6 +43,7 @@ export async function checkImports({page, example, compare, done, input, shot, e
   await el('maximum').fill('8');
   await pick('matrix');
   await exported('matrix','--max','8');
+  assert.match(await el('takeaway').innerText(),/123 种页，大于 8 框的容量尚未检查/);
   await el('mode').selectOption('pair');
   await el('small').fill('2');
   await el('large').fill('5');

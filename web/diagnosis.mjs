@@ -1,5 +1,5 @@
 import { inspectSelection } from '../src/analyze.mjs';
-import { signed } from '../src/format.mjs';
+import { signed, unscanned } from '../src/format.mjs';
 import { crossingOf, sameCrossing } from '../src/crossing.mjs';
 import { $, put, show, node, button, number, kind } from './helpers.mjs';
 
@@ -23,10 +23,11 @@ export function recoveredPositions(e) {
 function takeaway(r) {
   const e = r.evidence;
   if (!e) {
-    if (r.original.firstCross) return `第 ${r.original.firstCross} 步曾经反超，结束时已恢复。当前容量对不提取证据。`;
-    if (r.bound === null) return '这对容量在当前模型下不会出现扩容异常。可改用 3 框与 4 框。';
+    const open = unscanned(r);
+    if (r.original.firstCross) return `第 ${r.original.firstCross} 步曾经反超，结束时已恢复。当前容量对不提取证据。${open}`;
+    if (r.bound === null) return `这对容量在当前模型下不会出现扩容异常。${open || '可改用 3 框与 4 框。'}`;
     if (r.pairs.length) return '当前容量对没有总量异常。可在缺页曲线下切换到检出的容量对。';
-    return '扫描范围内没有扩容异常。改换记录，或手动指定两个容量逐步比较。';
+    return `扫描范围内没有扩容异常。${open || '改换记录，或手动指定两个容量逐步比较。'}`;
   }
   if (e.status === 'partial' || e.status === 'single') {
     const reason = !e.search.limit ? '已关闭精确搜索' :

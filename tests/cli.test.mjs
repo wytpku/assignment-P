@@ -54,6 +54,15 @@ test('unbundled row trace demonstrates the two distinct page sets in the gap bou
   assert.match(result.stdout,/30→31 框，缺页 382→394/);
   assert.match(result.stdout,/恰好多留 8 项/);
   assert.match(result.stdout,/两次装入之间至多有 24 种可用页，另有 1 种页在间隔前后都出现/);
+  // The default scan stops at 8 frames and must not read as "no anomaly".
+  for (const args of [[],['--compare']]) {
+    assert.match(run(['examples/row.txt',...args]).stdout,/176 种页，大于 8 框的容量尚未检查/);
+    assert.doesNotMatch(run(['examples/tie.txt',...args]).stdout,/尚未检查/);
+  }
+  // With u pages, scanning to u-1 frames is already complete.
+  const cycle = Array.from({length:30},(_,i) => i%10).join(' ');
+  assert.match(run(['-','--max','8'],cycle).stdout,/大于 8 框的容量尚未检查/);
+  assert.doesNotMatch(run(['-','--max','9'],cycle).stdout,/尚未检查/);
 });
 
 test('CLI distinguishes a new crossing from the constrained optimum', () => {

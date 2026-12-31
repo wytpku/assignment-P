@@ -1,6 +1,7 @@
 import { frame } from './replay.mjs';
 import { crossingOf, sameCrossing } from './crossing.mjs';
 import { positiveRuns } from './history.mjs';
+import { MAX_CAPACITY } from './input.mjs';
 
 export function signed(x) {
   return x > 0 ? '+' + x : String(x);
@@ -12,6 +13,16 @@ export function runSummary(log) {
   if (sustained === starts[0]) return `第 ${sustained} 步起累计差一直为正。`;
   const final = sustained ? `第 ${sustained} 步起一直为正。` : '结束时没有保持正差。';
   return `累计差为正共 ${starts.length} 段。第 ${starts[0]} 步首次反超，第 ${ends[0]+1} 步追平。${final}`;
+}
+
+// A queue with a frame for every distinct page has cold misses only, so an
+// anomaly a->b needs b < unique. Finding none up to K settles the question
+// only if K >= unique-1. Otherwise say which capacities are still open.
+export function unscanned({ pairs, maximum, original }) {
+  const unique = original.trace.labels.length;
+  if (pairs.length || maximum >= unique - 1) return '';
+  const next = maximum < MAX_CAPACITY ? `可调大扫描上限，最多 ${MAX_CAPACITY}。` : '已到本工具的扫描上限。';
+  return `记录有 ${unique} 种页，大于 ${maximum} 框的容量尚未检查，${next}`;
 }
 
 function describeSide(side) {
@@ -91,7 +102,7 @@ export function* formatResult(result, steps = false) {
   yield `FIFO 缺页（容量 1…${maximum}） ${fifo.join(' ')}`;
   yield `LRU  缺页（同一容量范围） ${data.lru.join(' ')}`;
   const matches = pairs.map((p) => `${p.a}→${p.b}(+${p.delta})`);
-  yield matches.length ? '扩容异常 ' + matches.join('、') : '扫描范围内无总缺页数上升的容量对。';
+  yield matches.length ? '扩容异常 ' + matches.join('、') : '扫描范围内无总缺页数上升的容量对。' + unscanned(result);
   yield `选定 ${a}→${b} 框，缺页 ${fifo[a - 1]}→${fifo[b - 1]}，Δ（大容量缺页 − 小容量缺页）= ${signed(delta)}。`;
   if (firstSplit) yield `首次命中结果不同在第 ${firstSplit} 步。`;
   if (firstGain) yield `首次仅大容量缺页在第 ${firstGain} 步。`;

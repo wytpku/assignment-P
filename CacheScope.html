@@ -3397,6 +3397,7 @@ modules['src/format.mjs'] = (() => {
 const { frame } = modules['src/replay.mjs'];
 const { crossingOf, sameCrossing } = modules['src/crossing.mjs'];
 const { positiveRuns } = modules['src/history.mjs'];
+const { MAX_CAPACITY } = modules['src/input.mjs'];
 
 function signed(x) {
   return x > 0 ? '+' + x : String(x);
@@ -3408,6 +3409,16 @@ function runSummary(log) {
   if (sustained === starts[0]) return `第 ${sustained} 步起累计差一直为正。`;
   const final = sustained ? `第 ${sustained} 步起一直为正。` : '结束时没有保持正差。';
   return `累计差为正共 ${starts.length} 段。第 ${starts[0]} 步首次反超，第 ${ends[0]+1} 步追平。${final}`;
+}
+
+// A queue with a frame for every distinct page has cold misses only, so an
+// anomaly a->b needs b < unique. Finding none up to K settles the question
+// only if K >= unique-1. Otherwise say which capacities are still open.
+function unscanned({ pairs, maximum, original }) {
+  const unique = original.trace.labels.length;
+  if (pairs.length || maximum >= unique - 1) return '';
+  const next = maximum < MAX_CAPACITY ? `可调大扫描上限，最多 ${MAX_CAPACITY}。` : '已到本工具的扫描上限。';
+  return `记录有 ${unique} 种页，大于 ${maximum} 框的容量尚未检查，${next}`;
 }
 
 function describeSide(side) {
@@ -3487,7 +3498,7 @@ function* formatResult(result, steps = false) {
   yield `FIFO 缺页（容量 1…${maximum}） ${fifo.join(' ')}`;
   yield `LRU  缺页（同一容量范围） ${data.lru.join(' ')}`;
   const matches = pairs.map((p) => `${p.a}→${p.b}(+${p.delta})`);
-  yield matches.length ? '扩容异常 ' + matches.join('、') : '扫描范围内无总缺页数上升的容量对。';
+  yield matches.length ? '扩容异常 ' + matches.join('、') : '扫描范围内无总缺页数上升的容量对。' + unscanned(result);
   yield `选定 ${a}→${b} 框，缺页 ${fifo[a - 1]}→${fifo[b - 1]}，Δ（大容量缺页 − 小容量缺页）= ${signed(delta)}。`;
   if (firstSplit) yield `首次命中结果不同在第 ${firstSplit} 步。`;
   if (firstGain) yield `首次仅大容量缺页在第 ${firstGain} 步。`;
@@ -3538,11 +3549,11 @@ function* formatResult(result, steps = false) {
     }
   }
 }
-return { signed, runSummary, formatSteps, certainty, summary, formatResult };
+return { signed, runSummary, unscanned, formatSteps, certainty, summary, formatResult };
 })();
 
 modules['src/compare-format.mjs'] = (() => {
-const { summary, formatSteps, runSummary, signed } = modules['src/format.mjs'];
+const { summary, formatSteps, runSummary, signed, unscanned } = modules['src/format.mjs'];
 const { replay } = modules['src/replay.mjs'];
 const { subsequence } = modules['src/input.mjs'];
 
@@ -3590,7 +3601,7 @@ function* formatComparison({ free, fixed, comparison }, steps = false) {
   const runs = runSummary(original);
   if (runs) yield runs;
   if (!comparison) {
-    yield '所选容量对没有总量异常，无法比较两种目标。';
+    yield '所选容量对没有总量异常，无法比较两种目标。' + unscanned(free);
     if (steps) yield* formatSteps(original);
     return;
   }
@@ -3986,7 +3997,7 @@ return { connectForm };
 
 modules['web/diagnosis.mjs'] = (() => {
 const { inspectSelection } = modules['src/analyze.mjs'];
-const { signed } = modules['src/format.mjs'];
+const { signed, unscanned } = modules['src/format.mjs'];
 const { crossingOf, sameCrossing } = modules['src/crossing.mjs'];
 const { $, put, show, node, button, number, kind } = modules['web/helpers.mjs'];
 
@@ -4010,10 +4021,11 @@ function recoveredPositions(e) {
 function takeaway(r) {
   const e = r.evidence;
   if (!e) {
-    if (r.original.firstCross) return `第 ${r.original.firstCross} 步曾经反超，结束时已恢复。当前容量对不提取证据。`;
-    if (r.bound === null) return '这对容量在当前模型下不会出现扩容异常。可改用 3 框与 4 框。';
+    const open = unscanned(r);
+    if (r.original.firstCross) return `第 ${r.original.firstCross} 步曾经反超，结束时已恢复。当前容量对不提取证据。${open}`;
+    if (r.bound === null) return `这对容量在当前模型下不会出现扩容异常。${open || '可改用 3 框与 4 框。'}`;
     if (r.pairs.length) return '当前容量对没有总量异常。可在缺页曲线下切换到检出的容量对。';
-    return '扫描范围内没有扩容异常。改换记录，或手动指定两个容量逐步比较。';
+    return `扫描范围内没有扩容异常。${open || '改换记录，或手动指定两个容量逐步比较。'}`;
   }
   if (e.status === 'partial' || e.status === 'single') {
     const reason = !e.search.limit ? '已关闭精确搜索' :

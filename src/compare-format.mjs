@@ -1,4 +1,4 @@
-import { summary, formatSteps, runSummary, signed } from './format.mjs';
+import { summary, formatSteps, runSummary, signed, unscanned } from './format.mjs';
 import { replay } from './replay.mjs';
 import { subsequence } from './input.mjs';
 
@@ -46,7 +46,7 @@ export function* formatComparison({ free, fixed, comparison }, steps = false) {
   const runs = runSummary(original);
   if (runs) yield runs;
   if (!comparison) {
-    yield '所选容量对没有总量异常，无法比较两种目标。';
+    yield '所选容量对没有总量异常，无法比较两种目标。' + unscanned(free);
     if (steps) yield* formatSteps(original);
     return;
   }
