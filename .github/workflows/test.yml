@@ -1,0 +1,32 @@
+name: test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [20, 26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: node --test
+      - name: 离线页面与源码一致
+        if: always()
+        run: node tools/pack.mjs --check
+      - name: Python 独立核验
+        if: always()
+        run: python -m unittest discover -s tests -p verify_test.py
+      - name: 示例表
+        if: always()
+        run: python tests/example_table.py

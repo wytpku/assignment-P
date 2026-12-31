@@ -547,6 +547,10 @@ def main():
     parser.add_argument("report", help="报告路径或 -")
     parser.add_argument("--input", type=Path, help="同时比对一份原始页号文本")
     parser.add_argument("--require-shortest", action="store_true", help="没有独立确认最短证据也返回非零")
+    # Redirected output on Windows uses the ANSI code page. An unprintable
+    # note raises a ValueError, which must not count as a failed check.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     args = parser.parse_args()
     try:
         content = sys.stdin.read() if args.report == "-" else Path(args.report).read_text(encoding="utf-8")

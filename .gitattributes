@@ -1,0 +1,2 @@
+# 测试和离线页面都逐字节比对，Windows 检出时不要转成 CRLF。
+* text=auto eol=lf

@@ -26,7 +26,7 @@
 node cli.mjs examples/classic.txt --steps
 node cli.mjs examples/restore.txt
 node cli.mjs examples/row.txt --max 32 --compare
-node --test tests/*.test.mjs
+node --test
 ```
 
 第一条应看到 FIFO 3→4 框缺页 **9→10**，LRU **10→8**。第二条给出贪心 15 项和最短 12 项。第三条应得到 66 项与 74 项，两种最短长度相差 8 项。
@@ -94,7 +94,7 @@ node cli.mjs examples/crossing.txt --compare --json | python3 tools/verify.py - 
 
 | 可执行检查 | 实测与范围 |
 |---|---|
-| `node --test tests/*.test.mjs`，`make verify` | 98 项 Node 与 20 项 Python 测试。含单页、全重复、十万次访问、最大页号、非法 UTF-8、连续逗号、预算中断和故意改坏的证据 |
+| `node --test`，`make verify` | 98 项 Node 与 20 项 Python 测试。含单页、全重复、十万次访问、最大页号、非法 UTF-8、连续逗号、预算中断和故意改坏的证据 |
 | `make check-examples` | 直接读取[示例表](examples/README.md)，逐行核对每条命令与预期输出，再独立复核 11 份双目标最短解和 1 份最终平局 |
 | `make bounds event-bounds` | 独立 C++ 状态搜索。通用下界按层 BFS 到 9 框、循环桶优先级搜索到 10 框。加入装入先后约束另测 |
 | `make census-audit census-sample` | [短串实验](experiments/results/census/README.md)的 26 格全量共 250,159,937 个异常容量对与页名模式组合，两个单目标的最短长度都与独立下标子集真值一致。自由目标有 2,820,412 条缩短了贪心解。另 5 格各等距抽取 100,000 条，分开汇报。此命令只重算统计和三个批段 |

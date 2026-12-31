@@ -4,7 +4,7 @@ CXXFLAGS ?= -O2 -std=c++17 -Wall -Wextra -Wpedantic
 .PHONY: test demo bounds
 
 test:
-	node --test tests/*.test.mjs
+	node --test
 
 demo:
 	node cli.mjs examples/classic.txt --steps

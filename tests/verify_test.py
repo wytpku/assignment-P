@@ -1,6 +1,7 @@
 """Independent audit acceptance and rejection checks. Run from the project root."""
 import copy
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -145,11 +146,12 @@ class CertificateChecks(unittest.TestCase):
     def test_process_exit_status(self):
         cmd = [sys.executable, "tools/verify.py", "-", "--require-shortest"]
         base = json.dumps(report("classic"))
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252"}  # as on Windows
         for source, code in [("{}", 1), ("[", 1), ('{"length":0,'+base[1:], 1),
                              ('{"extra":NaN,'+base[1:], 1), (json.dumps(report("tie")), 2),
                              (json.dumps(report("restore")), 0)]:
             with self.subTest(code=code):
-                task = subprocess.run(cmd, input=source, capture_output=True, text=True)
+                task = subprocess.run(cmd, input=source, capture_output=True, encoding="utf8", env=env)
                 self.assertEqual(task.returncode, code, task.stderr)
                 self.assertNotIn("Traceback", task.stderr)
 
